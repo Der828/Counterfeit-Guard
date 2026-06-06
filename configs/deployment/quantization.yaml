@@ -1,0 +1,27 @@
+﻿# 部署配置
+
+export:
+  input_size: [224, 224]
+  input_channels: 3
+  onnx_opset: 17
+  dynamic_batch: true           # 支持动态 batch size
+  simplify: true                # onnx-simplifier 优化计算图
+
+quantization:
+  method: "int8"                # INT8 训练后量化
+  calibration_samples: 500      # 校准集样本数
+  per_channel: true             # 逐通道量化（精度更高）
+  engine: "onnxruntime"         # 目标推理引擎
+
+tflite:
+  use_fp16: false               # TFLite 不支持 FP16 推理
+  optimization: ["default", "int8"]
+  representative_dataset_size: 500
+
+mobile:
+  android:
+    min_sdk: 26
+    target_inference_time_ms: 150
+  ios:
+    min_ios: 15.0
+    coreml_compute_units: "all"  # CPU + GPU + Neural Engine

@@ -1,0 +1,25 @@
+﻿# 鉴伪卫士 — 全局默认配置
+# 各子模块可覆盖此处默认值
+
+project:
+  name: "counterfeit_guard"
+  seed: 42
+  data_root: "D:/文档/Counterfeit Guard/data"
+
+device:
+  gpu_id: 0
+  use_amp: true          # FP16 混合精度（RTX 4060 支持）
+  num_workers: 8         # DataLoader 线程数 (i9-13900HX 可开高)
+
+paths:
+  raw_dir: "${project.data_root}/raw"
+  processed_dir: "${project.data_root}/processed"
+  splits_dir: "${project.data_root}/splits"
+  checkpoint_dir: "./checkpoints"
+  log_dir: "./logs"
+  experiment_dir: "./experiments"
+
+logging:
+  level: "INFO"
+  format: "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+  tensorboard: true

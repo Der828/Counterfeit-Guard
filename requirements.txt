@@ -1,0 +1,52 @@
+﻿# ============================================================
+# 鉴伪卫士 (Counterfeit Guard) — Python 依赖清单
+# ============================================================
+# 标记 [installed] 表示当前环境已安装
+# 标记 [pending]  表示待安装（需联网时补充）
+
+# --- 核心框架 ---
+torch>=2.6.0           # [installed] 2.6.0+cu124
+torchvision>=0.21.0    # [installed] 0.21.0+cu124
+
+# --- 数值与科学计算 ---
+numpy>=2.0             # [installed] 2.4.6
+scipy>=1.14            # [installed] 1.17.1
+scikit-learn>=1.5      # [installed] 1.8.0
+
+# --- 图像与视频处理 ---
+opencv-python>=4.10    # [installed] 4.13.0.92
+pillow>=10.0           # [installed] 12.2.0
+
+# --- 可视化 ---
+matplotlib>=3.8        # [installed] 3.10.9
+tqdm>=4.65             # [installed] 4.67.1
+
+# --- 模型导出与部署 ---
+onnx>=1.16             # [installed] 1.21.0
+onnxruntime>=1.18      # [installed] 1.26.0
+
+# --- 训练辅助 ---
+tensorboard>=2.14      # [pending] PyTorch 官方推荐日志工具
+
+# --- 人脸检测 ---
+insightface>=0.7       # [pending] SCRFD 人脸检测器
+albumentations>=1.4    # [pending] 图像增强库
+
+# --- API 服务 ---
+fastapi>=0.110         # [pending] 后端 API 框架
+uvicorn>=0.27          # [pending] ASGI 服务器
+python-multipart>=0.0.9  # [pending] 文件上传支持
+
+# --- 报告生成 ---
+jinja2>=3.1            # [pending] HTML 报告模板
+weasyprint>=60         # [pending] HTML → PDF（可选，较重）
+
+# --- 测试 ---
+pytest>=8.0            # [pending] 测试框架
+pytest-cov>=4.1        # [pending] 覆盖率
+httpx>=0.27            # [pending] API 测试客户端
+
+# --- 注意 ---
+# pytorch_lightning 未安装。本项目使用纯 PyTorch 训练循环
+# （torch.amp + torch.utils.data），无需额外依赖。
+# ffmpeg-python 未安装。视频 I/O 使用 opencv VideoCapture。

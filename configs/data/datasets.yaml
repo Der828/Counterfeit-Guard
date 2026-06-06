@@ -1,0 +1,48 @@
+﻿# 数据集配置
+
+datasets:
+  FF++:
+    name: "FaceForensics++"
+    root: "data/raw/FaceForensics++"
+    compression: "c23"           # 压缩等级: raw/c23/c40
+    original_dir: "original_sequences/youtube/c23/videos"
+    manipulated_dirs:
+      Deepfakes: "manipulated_sequences/Deepfakes/c23/videos"
+      Face2Face: "manipulated_sequences/Face2Face/c23/videos"
+      FaceSwap:  "manipulated_sequences/FaceSwap/c23/videos"
+      NeuralTextures: "manipulated_sequences/NeuralTextures/c23/videos"
+    num_original: 1000
+    num_manipulated_per_method: 1000
+
+  CelebDF:
+    name: "Celeb-DF v2"
+    root: "data/raw/Celeb-DF-v2"
+    real_dir: "Celeb-real"
+    fake_dir: "Celeb-synthesis"
+
+  DF40:
+    name: "DF40"
+    root: "data/raw/DF40"
+
+preprocessing:
+  face_detector: "scrfd"        # SCRFD 轻量检测器
+  input_size: [224, 224]         # MobileNetV3 标准输入
+  margin_ratio: 0.3              # 人脸框扩展比例
+  min_face_size: 60              # 最小人脸像素
+  save_format: "jpg"             # 保存格式 (jpg/png)
+  jpg_quality: 95
+
+augmentation:
+  train:
+    random_horizontal_flip: 0.5
+    color_jitter:
+      brightness: 0.2
+      contrast: 0.2
+      saturation: 0.1
+      hue: 0.05
+    random_resized_crop:
+      scale: [0.8, 1.0]
+      ratio: [0.9, 1.1]
+  val:
+    # 验证集不做增强，仅中心裁剪
+    center_crop: true
