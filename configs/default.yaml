@@ -9,7 +9,7 @@ project:
 device:
   gpu_id: 0
   use_amp: true          # FP16 混合精度（RTX 4060 支持）
-  num_workers: 8         # DataLoader 线程数 (i9-13900HX 可开高)
+  num_workers: 4         # DataLoader 线程数 (i9-13900HX 可开高)
 
 paths:
   raw_dir: "${project.data_root}/raw"

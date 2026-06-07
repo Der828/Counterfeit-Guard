@@ -90,6 +90,11 @@ class DeepfakeDataset(Dataset):
         path, label = self.samples[idx]
         image = self._load_image(path)
 
+        # 训练时应用数据增强
+        if self.is_train:
+            from .augmentations import apply_train_augmentation
+            image = apply_train_augmentation(image, self.input_size)
+
         # 转换为 tensor: (C, H, W), float32, [0, 1]
         if isinstance(image, np.ndarray):
             image = torch.from_numpy(image).permute(2, 0, 1).float() / 255.0
