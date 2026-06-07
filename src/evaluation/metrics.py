@@ -1,4 +1,4 @@
-﻿"""
+"""
 评估指标模块。
 """
 import numpy as np

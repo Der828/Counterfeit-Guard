@@ -1,4 +1,4 @@
-﻿"""
+"""
 训练引擎 — 纯 PyTorch 训练循环（不依赖 Lightning）。
 
 适配 RTX 4060 Laptop 8GB VRAM:

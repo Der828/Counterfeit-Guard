@@ -1,4 +1,4 @@
-﻿"""
+"""
 Video preprocessing: face detection, alignment, ROI extraction.
 
 Uses OpenCV DNN face detector (YuNet) - no model download needed.

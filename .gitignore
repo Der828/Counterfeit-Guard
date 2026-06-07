@@ -23,9 +23,9 @@ Desktop.ini
 data/raw/
 data/processed/
 
-# Experiments (tracked separately or ignored)
+# Experiments — reports tracked, artifacts ignored
 experiments/*/
-!experiments/.gitkeep
+!experiments/*/report.md
 
 # Models / Checkpoints
 *.pt

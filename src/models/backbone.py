@@ -1,4 +1,4 @@
-﻿"""
+"""
 MobileNetV3-Small 深度伪造检测器。
 
 基于 torchvision 预训练 MobileNetV3-Small，替换分类头适配二分类任务。

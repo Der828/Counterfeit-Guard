@@ -1,4 +1,4 @@
-﻿import sys
+import sys
 sys.path.insert(0, '.')
 from src.utils import setup_logging, set_seed
 from src.models import DeepfakeDetector, create_model, FocalLoss, build_loss, LabelSmoothingCrossEntropy

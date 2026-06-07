@@ -1,4 +1,4 @@
-﻿"""
+"""
 视频预处理与数据准备工具。
 """
 from pathlib import Path
