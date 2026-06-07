@@ -17,7 +17,7 @@ pseudo_label:
     n_clusters: 2               # real / fake
     n_init: 10
   confidence:
-    threshold: 0.7              # 初始伪标签置信度阈值
+    threshold: 0.3              # 初始伪标签置信度阈值
     strategy: "distance_ratio"  # 基于聚类中心距离比
 
 training:
