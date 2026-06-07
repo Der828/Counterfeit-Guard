@@ -76,7 +76,7 @@ def main():
     logger.info(f"计算设备: {device}")
     if device.type == "cuda":
         logger.info(f"GPU: {torch.cuda.get_device_name(0)}")
-        logger.info(f"VRAM: {torch.cuda.get_device_properties(0).total_mem / 1e9:.1f} GB")
+        logger.info(f"VRAM: {torch.cuda.get_device_properties(0).total_memory / 1e9:.1f} GB")
 
     # 超参覆盖
     model_cfg = config.get("model", {})
@@ -88,9 +88,12 @@ def main():
 
     # 数据
     data_root = args.data_root or config.get("paths", {}).get("processed_dir", "data/processed")
+    train_split = args.split_file or "data/splits/train.json"
+    val_split = "data/splits/val.json"
     train_loader, val_loader = create_dataloaders(
         root=data_root,
-        split_file=args.split_file,
+        split_file=train_split,
+        val_split_file=val_split,
         batch_size=train_cfg.get("batch_size", 16),
         num_workers=config.get("device", {}).get("num_workers", 4),
     )

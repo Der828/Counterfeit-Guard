@@ -40,6 +40,7 @@ class DeepfakeDataset(Dataset):
         self,
         root: str,
         split_file: Optional[str] = None,
+    val_split_file: Optional[str] = None,
         mode: str = "train",
         input_size: Tuple[int, int] = (224, 224),
         is_train: bool = True,
@@ -116,6 +117,7 @@ class DeepfakeDataset(Dataset):
 def create_dataloaders(
     root: str,
     split_file: Optional[str] = None,
+    val_split_file: Optional[str] = None,
     batch_size: int = 16,
     input_size: Tuple[int, int] = (224, 224),
     num_workers: int = 4,
@@ -129,7 +131,7 @@ def create_dataloaders(
         input_size=input_size, is_train=True, frames_per_clip=frames_per_clip,
     )
     val_set = DeepfakeDataset(
-        root=root, split_file=split_file, mode="val",
+        root=root, split_file=val_split_file, mode="val",
         input_size=input_size, is_train=False, frames_per_clip=frames_per_clip,
     )
 
