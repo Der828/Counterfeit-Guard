@@ -39,7 +39,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from src.utils import setup_logging, set_seed
 from src.models import create_model, build_loss
 from src.features import ModelFeatureExtractor
-from src.training import PseudoLabeler, create_pseudo_labeler
+from src.training import PseudoLabeler, create_pseudo_labeler, IterativeRefiner
 from src.data.dataset import DeepfakeDataset
 from torch.utils.data import DataLoader
 
@@ -51,7 +51,7 @@ def parse_args():
     )
     parser.add_argument(
         "--stage", type=str, default="all",
-        choices=["pseudo_label", "train", "all"]
+        choices=["pseudo_label", "train", "refine", "all"]
     )
     parser.add_argument("--data_root", type=str, default="data/processed")
     parser.add_argument("--output_dir", type=str, default="data/processed")
@@ -287,6 +287,53 @@ def stage_train(args, config, logger, device):
     logger.info("Unsupervised training complete")
 
 
+
+def stage_refine(args, config, logger, device):
+    data_root = args.data_root
+    train_cfg = config.get("training", {})
+    model_cfg = config.get("model", {})
+
+    pl_file = Path(args.output_dir) / "pseudo_labels" / "pseudo_labels.json"
+    if not pl_file.exists():
+        logger.error(f"Pseudo-label file not found: {pl_file}")
+        logger.error("Run --stage pseudo_label first.")
+        sys.exit(1)
+
+    with open(pl_file, "r") as f:
+        pl_data = json.load(f)
+
+    real_dir = Path(data_root) / "real"
+    fake_dir = Path(data_root) / "fake"
+    all_paths = sorted([str(p) for p in real_dir.glob("*.jpg")]) + sorted([str(p) for p in fake_dir.glob("*.jpg")])
+    all_true_labels = np.array([0]*len(sorted(real_dir.glob("*.jpg"))) + [1]*len(sorted(fake_dir.glob("*.jpg"))))
+    logger.info(f"All samples: {len(all_paths)} (for scoring/filtering)")
+
+    def model_factory():
+        return create_model(model_cfg, device)
+
+    criterion = build_loss(train_cfg.get("loss", {"name": "focal"}))
+
+    refiner = IterativeRefiner(
+        model_factory=model_factory,
+        config=config,
+        device=device,
+        log_dir="./logs/refinement",
+        checkpoint_dir="./checkpoints/refinement",
+    )
+
+    result = refiner.run(
+        data_root=data_root,
+        initial_pseudo_labels=pl_data,
+        train_cfg=train_cfg,
+        criterion=criterion,
+        all_paths=all_paths,
+        all_true_labels=all_true_labels,
+    )
+
+    logger.info("Refinement complete.")
+    return result
+
+
 def main():
     args = parse_args()
     config = load_config(args.config)
@@ -304,6 +351,9 @@ def main():
 
     if args.stage in ("train", "all"):
         stage_train(args, config, logger, device)
+
+    if args.stage in ("refine", "all"):
+        stage_refine(args, config, logger, device)
 
     logger.info("Done.")
 
