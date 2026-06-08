@@ -1,7 +1,16 @@
 import requests, os, sys
+from pathlib import Path
 
 BASE = 'http://127.0.0.1:8899/api'
 test_dir = r'serving\uploads\test'
+
+# Ensure test files exist
+test_dir_path = Path(test_dir)
+test_dir_path.mkdir(parents=True, exist_ok=True)
+(test_dir_path / "empty.mp4").write_bytes(b"")
+(test_dir_path / "fake.txt").write_text("not a video")
+(test_dir_path / "corrupt.mp4").write_text("corrupted video data")
+
 results = []
 
 # Test 1: Empty file
