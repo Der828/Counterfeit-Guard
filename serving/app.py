@@ -1,4 +1,4 @@
-﻿"""
+"""
 Counterfeit Guard — FastAPI Backend
 ====================================
 Desktop deepfake detection service.

@@ -1,4 +1,4 @@
-﻿"""Pytest fixtures for Counterfeit Guard serving tests.
+"""Pytest fixtures for Counterfeit Guard serving tests.
 
 Uses FastAPI TestClient for in-process ASGI testing (no server needed).
 """

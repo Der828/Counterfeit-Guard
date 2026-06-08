@@ -1,4 +1,4 @@
-﻿"""Report serving endpoint: serve generated HTML reports."""
+"""Report serving endpoint: serve generated HTML reports."""
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException

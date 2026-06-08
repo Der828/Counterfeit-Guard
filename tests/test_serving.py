@@ -1,4 +1,4 @@
-﻿"""Integration tests for Counterfeit Guard FastAPI backend.
+"""Integration tests for Counterfeit Guard FastAPI backend.
 
 Covers:
   - Health endpoint

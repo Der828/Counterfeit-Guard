@@ -1,4 +1,4 @@
-﻿"""Pydantic schemas for API request/response models."""
+"""Pydantic schemas for API request/response models."""
 from typing import List, Optional
 from pydantic import BaseModel, Field
 

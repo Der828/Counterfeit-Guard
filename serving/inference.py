@@ -1,4 +1,4 @@
-﻿"""
+"""
 Inference service for Counterfeit Guard.
 Handles model loading, video frame extraction, and deepfake detection.
 Uses PyTorch models + Grad-CAM for report generation.
