@@ -1,1 +1,1 @@
-﻿"""API route blueprints for Counterfeit Guard."""
+"""API route blueprints for Counterfeit Guard."""

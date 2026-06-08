@@ -1,4 +1,4 @@
-﻿"""Detection endpoint: upload video, run inference, return results."""
+"""Detection endpoint: upload video, run inference, return results."""
 import uuid
 from pathlib import Path
 

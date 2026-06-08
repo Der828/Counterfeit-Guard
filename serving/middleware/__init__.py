@@ -1,1 +1,1 @@
-﻿"""Middleware for the Counterfeit Guard API."""
+"""Middleware for the Counterfeit Guard API."""
