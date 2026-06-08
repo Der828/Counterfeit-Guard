@@ -15,7 +15,7 @@ export default function UploadPage({ onResult }: Props) {
     const allowed = [".mp4", ".avi", ".mov", ".mkv", ".webm", ".flv", ".wmv"];
     const ext = "." + file.name.split(".").pop()?.toLowerCase();
     if (!allowed.includes(ext)) {
-      onResult({ phase: "error", message: `Unsupported format: ${ext}` });
+      onResult({ phase: "error", message: "Unsupported format: " + ext });
       return;
     }
     setSelectedFile(file);
@@ -46,35 +46,23 @@ export default function UploadPage({ onResult }: Props) {
         Counterfeit Guard
       </h1>
       <p style={{ color: "#64748b", marginBottom: 32, fontSize: 15 }}>
-        Deepfake detection — upload a video to analyze
+        Deepfake detection
       </p>
 
-      {/* Drop zone */}
       <div
         onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
         onClick={() => fileInputRef.current?.click()}
         style={{
-          border: `2px dashed ${dragOver ? "#3b82f6" : "#cbd5e1"}`,
-          borderRadius: 12,
-          padding: "48px 24px",
-          textAlign: "center",
-          cursor: "pointer",
-          background: dragOver ? "#eff6ff" : "#f8fafc",
-          transition: "all 0.2s",
-          marginBottom: 24,
+          border: "2px dashed " + (dragOver ? "#3b82f6" : "#cbd5e1"),
+          borderRadius: 12, padding: "48px 24px", textAlign: "center",
+          cursor: "pointer", background: dragOver ? "#eff6ff" : "#f8fafc",
+          transition: "all 0.2s", marginBottom: 24,
         }}
       >
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="video/*"
-          style={{ display: "none" }}
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) handleFile(f);
-          }}
+        <input ref={fileInputRef} type="file" accept="video/*" style={{ display: "none" }}
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }}
         />
         {selectedFile ? (
           <div>
@@ -83,6 +71,9 @@ export default function UploadPage({ onResult }: Props) {
             </div>
             <div style={{ fontSize: 13, color: "#94a3b8" }}>
               {(selectedFile.size / (1024 * 1024)).toFixed(1)} MB
+            </div>
+            <div style={{ fontSize: 12, color: "#3b82f6", marginTop: 4 }}>
+              Click again to change file
             </div>
           </div>
         ) : (
@@ -98,23 +89,14 @@ export default function UploadPage({ onResult }: Props) {
         )}
       </div>
 
-      {/* Detect button */}
-      <button
-        onClick={handleDetect}
-        disabled={!selectedFile}
-        style={{
-          width: "100%",
-          padding: "14px 0",
-          fontSize: 16,
-          fontWeight: 600,
-          border: "none",
-          borderRadius: 10,
-          cursor: selectedFile ? "pointer" : "not-allowed",
-          background: selectedFile ? "#3b82f6" : "#e2e8f0",
-          color: selectedFile ? "#fff" : "#94a3b8",
-          transition: "background 0.2s",
-        }}
-      >
+      <button onClick={handleDetect} disabled={!selectedFile} style={{
+        width: "100%", padding: "14px 0", fontSize: 16, fontWeight: 600,
+        border: "none", borderRadius: 10,
+        cursor: selectedFile ? "pointer" : "not-allowed",
+        background: selectedFile ? "#3b82f6" : "#e2e8f0",
+        color: selectedFile ? "#fff" : "#94a3b8",
+        transition: "background 0.2s",
+      }}>
         Analyze Video
       </button>
     </div>

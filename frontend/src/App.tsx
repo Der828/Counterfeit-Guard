@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import Sidebar from "./components/Sidebar";
 import UploadPage from "./pages/UploadPage";
 import ResultPage from "./pages/ResultPage";
@@ -7,6 +7,8 @@ import HistoryPage from "./pages/HistoryPage";
 import type { DetectionState, DetectionResult } from "./types";
 
 export type View = "upload" | "history" | "result" | "report";
+
+const AUTO_CLEAR_ERROR_MS = 6000;
 
 export default function App() {
   const [view, setView] = useState<View>("upload");
@@ -18,22 +20,29 @@ export default function App() {
   const handleResult = useCallback((state: DetectionState) => {
     setDetection(state);
     if (state.phase === "done") {
-      setView("result");
+      navigate("result");
       setHistoryCount((c) => c + 1);
     }
-  }, []);
+  }, [navigate]);
 
   const handleSelectHistory = useCallback((result: DetectionResult) => {
     setDetection({ phase: "done", result });
-    setView("result");
-  }, []);
+    navigate("result");
+  }, [navigate]);
 
   const handleReset = useCallback(() => {
     setDetection({ phase: "idle" });
-    setView("upload");
-  }, []);
+    navigate("upload");
+  }, [navigate]);
 
-  const handleViewReport = () => setView("report");
+  const handleViewReport = () => navigate("report");
+
+  useEffect(() => {
+    if (detection.phase === "error") {
+      const t = setTimeout(() => setDetection({ phase: "idle" }), AUTO_CLEAR_ERROR_MS);
+      return () => clearTimeout(t);
+    }
+  }, [detection.phase]);
 
   return (
     <>
@@ -43,74 +52,49 @@ export default function App() {
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+        @keyframes slideRight { 0%,100% { margin-left: 0; } 50% { margin-left: 70%; } }
       `}</style>
 
       <div style={{ display: "flex", height: "100vh" }}>
         <Sidebar currentView={view} onChange={navigate} historyCount={historyCount} />
-
-        {/* Main content area */}
         <div style={{ flex: 1, overflow: "auto" }}>
-          {/* Upload view */}
           {view === "upload" && (
             <>
               <UploadPage onResult={handleResult} />
               {detection.phase === "detecting" && (
                 <div style={{ textAlign: "center", padding: "0 20px 40px", color: "#64748b" }}>
-                  <div style={{ fontSize: 14, marginBottom: 12 }}>Analyzing video...</div>
-                  <div style={{
-                    width: 240, height: 4, background: "#e2e8f0", borderRadius: 2,
-                    margin: "0 auto", overflow: "hidden",
-                  }}>
-                    <div style={{
-                      width: "60%", height: "100%", background: "#3b82f6", borderRadius: 2,
-                      animation: "progress 1.5s ease-in-out infinite",
-                    }} />
+                  <div style={{ fontSize: 14, marginBottom: 12, fontWeight: 500 }}>
+                    Analyzing video
+                    <span style={{ animation: "pulse 1.2s ease-in-out infinite", display: "inline-block" }}>...</span>
                   </div>
-                  <style>{`@keyframes progress { 0%,100%{margin-left:0} 50%{margin-left:40%} }`}</style>
+                  <div style={{ width: 240, height: 4, background: "#e2e8f0", borderRadius: 2, margin: "0 auto", overflow: "hidden" }}>
+                    <div style={{ width: "30%", height: "100%", background: "#3b82f6", borderRadius: 2, animation: "slideRight 1.5s ease-in-out infinite" }} />
+                  </div>
+                  <div style={{ fontSize: 11, marginTop: 8, color: "#94a3b8" }}>This may take a few seconds</div>
                 </div>
               )}
             </>
           )}
 
-          {/* History view */}
-          {view === "history" && (
-            <HistoryPage onSelectResult={handleSelectHistory} />
-          )}
+          {view === "history" && <HistoryPage onSelectResult={handleSelectHistory} />}
 
-          {/* Result view */}
           {view === "result" && detection.phase === "done" && (
-            <ResultPage
-              result={detection.result}
-              onReset={handleReset}
-              onViewReport={handleViewReport}
-            />
+            <ResultPage result={detection.result} onReset={handleReset} onViewReport={handleViewReport} />
           )}
 
-          {/* Report view */}
           {view === "report" && detection.phase === "done" && (
-            <ReportViewer
-              result={detection.result}
-              onBack={() => setView("result")}
-            />
+            <ReportViewer result={detection.result} onBack={() => navigate("result")} />
           )}
 
-          {/* Error */}
           {detection.phase === "error" && (
             <div style={{ maxWidth: 560, margin: "40px auto", padding: "0 20px", textAlign: "center" }}>
-              <div style={{
-                background: "#fef2f2", borderRadius: 12, padding: "24px",
-                border: "1px solid #fecaca", marginBottom: 20,
-              }}>
-                <div style={{ fontSize: 16, fontWeight: 600, color: "#dc2626", marginBottom: 8 }}>
-                  Detection Failed
-                </div>
-                <div style={{ fontSize: 14, color: "#64748b" }}>{detection.message}</div>
+              <div style={{ background: "#fef2f2", borderRadius: 12, padding: "28px 24px", border: "1px solid #fecaca", marginBottom: 20 }}>
+                <div style={{ fontSize: 16, fontWeight: 600, color: "#dc2626", marginBottom: 8 }}>Detection Failed</div>
+                <div style={{ fontSize: 14, color: "#64748b", lineHeight: 1.5 }}>{detection.message}</div>
               </div>
-              <button onClick={handleReset} style={{
-                padding: "12px 32px", fontSize: 14, fontWeight: 600,
-                border: "none", borderRadius: 10, cursor: "pointer",
-                background: "#3b82f6", color: "#fff",
-              }}>
+              <button onClick={handleReset} style={{ padding: "12px 32px", fontSize: 14, fontWeight: 600, border: "none", borderRadius: 10, cursor: "pointer", background: "#3b82f6", color: "#fff" }}>
                 Try Again
               </button>
             </div>
