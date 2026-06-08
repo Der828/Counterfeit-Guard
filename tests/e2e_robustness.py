@@ -44,16 +44,16 @@ print(f'Status: {r.status_code} | {r.json()}')
 results.append(('Health check', r.status_code == 200 and r.json().get('model_loaded')))
 
 # Test 6: Frontend serves
-print('=== TEST 6: Frontend serves ===')
-r = requests.get('http://127.0.0.1:5173', timeout=10)
+print('=== TEST 6: Frontend serves (port 8899, production mode) ===')
+r = requests.get('http://127.0.0.1:8899/', timeout=10)
 print(f'Status: {r.status_code}')
-results.append(('Frontend -> 200', r.status_code == 200))
+results.append(('Frontend (8899) -> 200', r.status_code == 200))
 
 # Test 7: Frontend proxies API
-print('=== TEST 7: Frontend proxies API ===')
-r = requests.get('http://127.0.0.1:5173/api/health', timeout=10)
+print('=== TEST 7: API direct (port 8899) ===')
+r = requests.get('http://127.0.0.1:8899/api/health', timeout=10)
 print(f'Status: {r.status_code} | {r.json()}')
-results.append(('Frontend API proxy', r.status_code == 200))
+results.append(('API direct (8899)', r.status_code == 200))
 
 # Summary
 print()
