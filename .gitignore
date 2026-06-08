@@ -60,3 +60,8 @@ coverage.xml
 
 # MyPy
 .mypy_cache/
+
+# Serving runtime
+serving/reports/
+serving/uploads/
+
