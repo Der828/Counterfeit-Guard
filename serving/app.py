@@ -49,6 +49,8 @@ app = FastAPI(
     description="Deepfake detection service for desktop deployment",
     version="1.0.0",
     lifespan=lifespan,
+    servers=[],
+    root_path="",
 )
 
 # CORS — allow local frontend dev servers
@@ -87,4 +89,5 @@ if __name__ == "__main__":
         port=8899,
         reload=False,
         log_level="info",
+        server_header=False,
     )
