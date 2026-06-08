@@ -132,6 +132,9 @@ class GradCAM:
         if was_training:
             self.backbone.train()
 
+        # Clean up gradients (Grad-CAM backward pollutes model params)
+        self.backbone.zero_grad()
+
         return cam.squeeze().cpu().numpy()
 
     def overlay(
