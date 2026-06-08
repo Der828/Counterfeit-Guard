@@ -92,7 +92,14 @@ class GradCAM:
         self.backbone.zero_grad()
         one_hot = torch.zeros_like(logits)
         one_hot[0, target_class] = 1.0
-        logits.backward(gradient=one_hot, retain_graph=True)
+        logits.backward(gradient=one_hot)
+
+        # Safety check: ensure gradients were captured
+        if self.gradients is None:
+            raise RuntimeError(
+                'Grad-CAM: gradients not captured. Ensure the target layer '
+                '(%s) is part of the forward computation graph.' % self.target_layer_name
+            )
 
         # Compute Grad-CAM weights: global average pool the gradients
         # gradients: (1, C, H', W')
