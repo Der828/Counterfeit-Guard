@@ -219,12 +219,15 @@ class InferenceService:
             cap.release()
             raise ValueError(f"Video has no frames: {video_path}")
 
+        # Guard against invalid num_frames
+        effective_frames = max(1, min(num_frames, total_frames))
+
         # Select frame indices
-        if total_frames <= num_frames:
+        if total_frames <= effective_frames:
             indices = list(range(total_frames))
         else:
-            step = total_frames / num_frames
-            indices = [int(i * step) for i in range(num_frames)]
+            step = total_frames / effective_frames
+            indices = [int(i * step) for i in range(effective_frames)]
 
         frames = []
         for idx in indices:

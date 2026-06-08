@@ -1,4 +1,4 @@
-﻿[project]
+[project]
 name = "counterfeit-guard"
 version = "0.1.0"
 description = "轻量化无监督深度伪造视频检测系统"
