@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { getHistory } from "../api/client";
 import type { DetectionResult } from "../types";
 

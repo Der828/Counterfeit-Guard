@@ -1,4 +1,4 @@
-﻿import { useState, useCallback } from "react";
+import { useState, useCallback } from "react";
 import Sidebar from "./components/Sidebar";
 import UploadPage from "./pages/UploadPage";
 import ResultPage from "./pages/ResultPage";

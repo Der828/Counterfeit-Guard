@@ -1,4 +1,4 @@
-﻿import type { DetectionResult } from "../types";
+import type { DetectionResult } from "../types";
 import { getReportUrl } from "../api/client";
 
 interface Props {

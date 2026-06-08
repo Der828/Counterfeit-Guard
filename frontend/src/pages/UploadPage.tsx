@@ -1,4 +1,4 @@
-﻿import { useState, useRef, type DragEvent } from "react";
+import { useState, useRef, type DragEvent } from "react";
 import { detectVideo } from "../api/client";
 import type { DetectionState } from "../types";
 

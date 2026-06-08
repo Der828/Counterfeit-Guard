@@ -1,4 +1,4 @@
-﻿/** API client for Counterfeit Guard FastAPI backend */
+/** API client for Counterfeit Guard FastAPI backend */
 
 import type { DetectionResult, HealthStatus } from "../types";
 
