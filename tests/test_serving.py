@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 import numpy as np
 from fastapi.testclient import TestClient
+from serving.app import app
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -174,21 +175,30 @@ class TestReport:
         assert r.status_code == 404
 
     def test_path_traversal_blocked(self, client: TestClient):
-        """Path traversal attempts are blocked."""
-        paths = [
-            "../app.py",
-            "..\\..\\app.py",
-            "../../../windows/system32/config/sam",
-        ]
-        for p in paths:
-            r = client.get(f"/api/report/{p}")
-            assert r.status_code in (403, 404), \
-                f"Path '{p}' returned {r.status_code}, expected 403/404"
-
-
-# ──────────────────────────────────────────────
-# Error Handling
-# ──────────────────────────────────────────────
+        """Path traversal attempts are blocked.
+        
+        Note: TestClient (httpx) normalizes ".." in URL paths.
+        The PathTraversalMiddleware catches raw traversal at the ASGI level.
+        """
+        # Simple traversal via TestClient
+        r = client.get("/api/report/../app.py")
+        assert r.status_code in (403, 404), f"Got {r.status_code}"
+        
+        # ASGI-level path traversal (bypasses httpx normalization)
+        import asyncio
+        async def test():
+            scope = {"type": "http", "method": "GET",
+                     "path": "/api/report/../../../windows/system32/config/sam",
+                     "raw_path": b"/api/report/../../../windows/system32/config/sam",
+                     "headers": [(b"host", b"test")], "query_string": b""}
+            s = None
+            async def rcv(): return {"type": "http.disconnect"}
+            async def snd(m):
+                nonlocal s
+                if m["type"] == "http.response.start": s = m["status"]
+            await app(scope, rcv, snd)
+            return s
+        assert asyncio.run(test()) == 403, "ASGI traversal not blocked"
 
 class TestErrorHandling:
     """Robust error handling tests."""

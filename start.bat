@@ -1,29 +1,26 @@
 @echo off
 title Counterfeit Guard
 echo ========================================
-echo   Counterfeit Guard - Desktop App
+echo   Counterfeit Guard v1.0.0
+echo   Deepfake Detection Desktop App
 echo ========================================
 echo.
-echo Starting backend (FastAPI on port 8899)...
-start "CG-Backend" /MIN cmd /c "cd /d D:\??\Counterfeit Guard && python -m uvicorn serving.app:app --host 127.0.0.1 --port 8899 --no-server-header"
+echo Starting Counterfeit Guard...
+echo Backend + Frontend on http://127.0.0.1:8899
 
-echo Waiting for backend...
-timeout /t 8 /nobreak >nul
+cd /d \"%~dp0\"
+start \"CG\" /MIN cmd /c \"cd /d %~dp0 && python -m uvicorn serving.app:app --host 127.0.0.1 --port 8899 --no-server-header\"
 
-echo Starting frontend (Vite on port 5173)...
-start "CG-Frontend" /MIN cmd /c "cd /d D:\??\Counterfeit Guard\frontend && npx vite --host 127.0.0.1 --port 5173"
+echo Waiting for server to start (models loading)...
+timeout /t 10 /nobreak >nul
 
-timeout /t 4 /nobreak >nul
-
-echo.
 echo Opening browser...
-start http://127.0.0.1:5173
+start http://127.0.0.1:8899
 
 echo.
 echo ========================================
 echo   Counterfeit Guard is running!
-echo   Frontend: http://127.0.0.1:5173
-echo   Backend:  http://127.0.0.1:8899
-echo   Close this window to stop the app.
+echo   Open: http://127.0.0.1:8899
+echo   Close this window to stop.
 echo ========================================
 pause

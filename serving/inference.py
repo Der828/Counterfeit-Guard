@@ -6,7 +6,13 @@ Uses PyTorch models + Grad-CAM for report generation.
 import sys
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+# PyInstaller onedir: _MEIPASS = _internal/, project root = parent dir
+import os as _ospath
+if getattr(sys, "frozen", False):
+    _mp = Path(sys._MEIPASS)
+    PROJECT_ROOT = _mp  # onedir+COLLECT: data files are inside _internal/
+else:
+    PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
