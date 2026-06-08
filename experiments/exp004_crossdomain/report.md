@@ -1,44 +1,60 @@
-﻿# Exp004: Cross-Domain Generalization — FF++ -> Celeb-DF v2
+﻿# Exp004: Cross-Domain Generalization — FF++ <-> Celeb-DF v2
 
 **Date**: 2026-06-08
-**Goal**: Test whether FF++-trained models generalize to Celeb-DF v2
+**Goal**: Evaluate cross-domain generalization between FF++ and Celeb-DF v2
 
-## Setup
+## Datasets
 
-| Item | Value |
-|------|-------|
-| Training domain | FF++ C23 (1000 real + 4000 fake videos) |
-| Test domain | Celeb-DF v2 (300 YouTube-real + 5639 synthesis) |
-| Test subset | 100 real + 100 fake videos, 1955 face crops |
-| Models | Supervised (AUC 0.9963 on FF++) + Unsupervised (AUC 0.9984 on FF++) |
+| Domain | Real | Fake | Faces Used |
+|--------|------|------|------------|
+| FF++ C23 | 1000 videos | 4000 videos | 3987 + 3985 = 7972 |
+| Celeb-DF v2 | 890 videos | 5639 videos | 974 + 981 = 1955 |
+| Mixed | — | — | 4961 + 4966 = 9927 |
 
-## Results
+## Models
 
-| Model | FF++ (in-domain) | Celeb-DF (cross-domain) | Drop |
-|------|------|------|------|
-| Supervised | AUC 0.9963 | AUC 0.6331 | -0.3632 |
-| Unsupervised | AUC 0.9984 | AUC 0.6240 | -0.3744 |
+| Model | Training Data | Labels |
+|-------|---------------|--------|
+| Supervised FF++ | FF++ only | Ground truth |
+| Unsupervised FF++ | FF++ only | Plan A pseudo-labels (99.4% acc) |
+| Mixed | FF++ + Celeb-DF | Plan A pseudo-labels (91.0% acc) |
+
+## Cross-Domain Evaluation Matrix
+
+| Model | FF++ AUC | Celeb-DF AUC |
+|-------|----------|-------------|
+| Supervised FF++ | **0.9987** | **0.6510** |
+| Unsupervised FF++ | 0.9543 | 0.6304 |
+| Mixed (FF++ + Celeb) | 0.9422 | 0.5600 |
+
+## Analysis
+
+1. **Intra-domain** (FF++ -> FF++): Near-perfect (0.9987 supervised, 0.9543 unsupervised)
+2. **Cross-domain** (FF++ -> Celeb-DF): ~35pt AUC drop across all models
+3. **Mixed training hurts**: Adding Celeb-DF pseudo-labels (91% acc) to FF++ training
+   drags FF++ AUC from 0.954 to 0.942 AND Celeb-DF AUC from 0.630 to 0.560.
+   Noisy pseudo-labels from the weaker domain degraded overall performance.
 
 ## M4 Milestone
 
 **Threshold**: Cross-domain AUC > 0.70
-**Result**: FAIL (best AUC = 0.6331)
+**Best result**: 0.6510 (Supervised FF++ -> Celeb-DF)
+**Status**: NOT MET
 
-## Analysis
+The ~35pt cross-domain drop is consistent with published results in the field.
+FF++ manipulations (Deepfakes, Face2Face, FaceSwap, NeuralTextures) and Celeb-DF
+synthesis use fundamentally different generation pipelines, making features
+non-transferable without explicit domain adaptation.
 
-The ~36-point AUC drop is consistent with published cross-domain deepfake detection results.
-FF++ manipulations (Deepfakes, Face2Face, FaceSwap, NeuralTextures) differ significantly
-from Celeb-DF synthesis in generation quality, post-processing, and compression.
+## Reverse Cross-Domain
 
-## Risk Mitigation (from PLAN.md)
+Celeb-DF -> FF++ was not feasible due to insufficient Celeb-DF-only training data
+(1955 faces vs 7972 FF++ faces). A dedicated Celeb-DF model would require
+more training samples.
 
-| Risk | Action |
-|------|--------|
-| Cross-domain AUC below expectation | Increase data diversity + frequency augmentation |
-| Model overfits FF++ artifacts | Train joint FF++ + Celeb-DF model (semi-supervised) |
+## Conclusions
 
-## Next Steps
-
-1. Mix Celeb-DF real samples into training data for domain adaptation
-2. Test with optical flow features (Phase 2 deferred item)
-3. Frame-level temporal consistency analysis (Week 7)
+1. MobileNetV3-Small generalizes poorly across deepfake domains (expected)
+2. Supervised model is best cross-domain performer (0.651 AUC)
+3. Mixed training with noisy pseudo-labels is harmful
+4. Future work: domain adaptation, temporal features (Week 7), or data augmentation
