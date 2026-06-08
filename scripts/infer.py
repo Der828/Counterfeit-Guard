@@ -1,4 +1,4 @@
-﻿'''
+'''
 End-to-end deepfake detection CLI tool.
 
 Usage:

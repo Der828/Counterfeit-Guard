@@ -31,7 +31,7 @@ real_vid = r'data\raw\Celeb-DF_v2\Celeb-real\id0_0000.mp4'
 if os.path.exists(real_vid):
     r = requests.post(f'{BASE}/detect', files={'file': ('test.mp4', open(real_vid,'rb'), 'video/mp4')}, data={'num_frames': '8'}, timeout=120)
     j = r.json()
-    print(f'Status: {r.status_code} | is_fake: {j.get("is_fake")} | confidence: {j.get("confidence")}')
+    print(f'Status: {r.status_code} | verdict: {j.get("verdict")} | confidence: {j.get("confidence")}')
     results.append(('Real video -> 200', r.status_code == 200))
 else:
     print(f'Real video not found')

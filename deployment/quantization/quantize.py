@@ -1,4 +1,4 @@
-﻿'''
+'''
 ONNX model quantization for Counterfeit Guard.
 
 Applies INT8 dynamic quantization to exported ONNX models

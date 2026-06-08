@@ -1,4 +1,4 @@
-﻿"""Preprocess Celeb-DF v2 subset for cross-domain evaluation."""
+"""Preprocess Celeb-DF v2 subset for cross-domain evaluation."""
 
 import sys, os, random, cv2, numpy as np
 from pathlib import Path

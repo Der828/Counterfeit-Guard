@@ -1,4 +1,4 @@
-﻿'''
+'''
 Temporal consistency analysis for video-level deepfake detection.
 
 Generates frame-by-frame confidence curves and computes consistency

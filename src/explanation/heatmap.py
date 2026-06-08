@@ -1,4 +1,4 @@
-﻿'''
+'''
 Grad-CAM heatmap generation for deepfake detection explainability.
 
 Generates activation heatmaps showing which facial regions

@@ -1,4 +1,4 @@
-﻿'''
+'''
 Quantization accuracy comparison: FP32 vs INT8.
 
 Evaluates both frame-level and temporal models on:

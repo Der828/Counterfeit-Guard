@@ -1,4 +1,4 @@
-﻿'''
+'''
 Temporal vs Frame-level comparison evaluation.
 
 Evaluates both models on video-level metrics using the temporal val set.

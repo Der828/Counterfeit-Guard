@@ -1,4 +1,4 @@
-﻿'''
+'''
 PyTorch → ONNX model export for Counterfeit Guard.
 
 Exports both frame-level (DeepfakeDetector) and temporal

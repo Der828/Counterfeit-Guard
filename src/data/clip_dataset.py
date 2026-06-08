@@ -1,4 +1,4 @@
-﻿'''
+'''
 Clip-based Dataset for video-level temporal training.
 
 Loads T sequential frames from the same source video,

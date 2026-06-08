@@ -1,4 +1,4 @@
-﻿import sys, torch, numpy as np, cv2
+import sys, torch, numpy as np, cv2
 from pathlib import Path
 sys.path.insert(0, ".")
 

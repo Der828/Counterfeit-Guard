@@ -1,4 +1,4 @@
-﻿'''
+'''
 Temporal detector training script.
 
 Trains TemporalDetector (MobileNetV3-Small + LSTM) on video clips
