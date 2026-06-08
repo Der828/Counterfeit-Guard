@@ -127,3 +127,44 @@ The confidence curve data will feed into:
 - Grad-CAM overlay on frames with high variance
 - Structured reports showing per-frame confidence
 - Visual indicators for suspicious temporal patterns
+---
+
+## 审计补齐 (2026-06-08)
+
+### Gap 1: Celeb-DF 跨域时序评估
+
+**方法**: FF++ 训练的 TemporalDetector → Celeb-DF 195 clips (97 real + 98 fake)
+
+| Metric | Frame-level | Temporal | Δ |
+|--------|------------|----------|---|
+| AUC | 0.6794 | 0.6535 | -0.0259 |
+| AP | 0.6230 | 0.5935 | -0.0295 |
+| Accuracy | 51.79% | 54.87% | +3.08% |
+| REAL acc | 90.72% | 79.38% | -11.34% |
+| FAKE acc | 13.27% | 30.61% | +17.35% |
+
+**分析**: 时序模块在跨域场景下没有提升AUC，反而略微下降。但出现了一个有趣的现象——时序模型对伪造视频的检出率提升了17个百分点（13%→31%），代价是对真实视频的误判增加了11个百分点。这说明LSTM在聚合弱特征时倾向于"宁可错杀"——当帧级特征不够强时，时序累积容易把真实视频的帧间变化也当成伪造信号。
+
+**核心结论**: 跨域泛化的瓶颈在backbone，不在时序。LSTM不能弥补特征表示的域偏移。
+
+### Gap 2: FF++ 独立Test Set评估
+
+**方法**: 从199个可用视频中预留30+30作为完全独立的test set（train:139+139, val:30+30, test:30+30）
+
+| Metric | Frame-level | Temporal |
+|--------|-------------|----------|
+| AUC | 1.0000 | 1.0000 |
+| Accuracy | 100.00% | 98.33% |
+| REAL acc | 100.00% | 96.67% |
+| FAKE acc | 100.00% | 100.00% |
+
+**分析**: Test set上两个模型仍然近乎完美。时序模型在1个真实clip上误判——与之前观察到的一致，时序模型对真实视频的置信度偏低。但AUC不受影响（排序仍然正确）。
+
+### 终版M4评估
+
+| 数据集 | 帧级AUC | 时序AUC | M4标准(AUC>0.70) |
+|--------|---------|---------|-------------------|
+| FF++ (held-out test) | 1.0000 | 1.0000 | ✅ |
+| Celeb-DF (cross-domain) | 0.6794 | 0.6535 | ❌ 未达标 |
+
+M4里程碑未达成，但差距明确——0.65 vs 0.70。这与学术界报告一致（FF++→Celeb-DF域偏移通常导致15-35点AUC下降）。
