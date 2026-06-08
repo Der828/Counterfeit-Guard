@@ -217,12 +217,16 @@ class InferenceService:
         """
         cap = cv2.VideoCapture(video_path)
         if not cap.isOpened():
-            raise ValueError(f"Cannot open video: {video_path}")
+            raise ValueError(f"Cannot open video file. It may be corrupted or in an unsupported codec.")
 
         total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        # Sanity: OpenCV sometimes reports impossibly large frame counts for corrupted files
         if total_frames <= 0:
             cap.release()
-            raise ValueError(f"Video has no frames: {video_path}")
+            raise ValueError(f"Video contains no readable frames. The file may be corrupted.")
+        if total_frames > 1000000:
+            cap.release()
+            raise ValueError(f"Video reports {total_frames} frames, likely corrupted.")
 
         # Guard against invalid num_frames
         effective_frames = max(1, min(num_frames, total_frames))
@@ -239,9 +243,13 @@ class InferenceService:
             cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
             ret, frame = cap.read()
             if ret and frame is not None:
-                frames.append(frame)
+                # Skip frames that are all black or all white (corruption indicators)
+                if frame.size > 0 and frame.mean() > 1 and frame.mean() < 254:
+                    frames.append(frame)
 
         cap.release()
+        if not frames:
+            raise ValueError("No valid frames extracted. The video may be corrupted or unreadable.")
         return frames
 
     # ---------- inference ----------

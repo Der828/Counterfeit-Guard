@@ -2,7 +2,7 @@
 import uuid
 from pathlib import Path
 
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Request
 
 from serving.inference import get_service
 from serving.schemas import DetectionResponse, HealthResponse
@@ -14,6 +14,7 @@ UPLOAD_DIR = PROJECT_ROOT / "serving" / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 ALLOWED_EXT = {".mp4", ".avi", ".mov", ".mkv", ".webm", ".flv", ".wmv"}
+MAX_FILE_SIZE = 500 * 1024 * 1024  # 500 MB
 
 
 @router.post("/detect", response_model=DetectionResponse)
@@ -21,28 +22,50 @@ async def detect_video(
     file: UploadFile = File(...),
     num_frames: int = Form(16),
 ):
-    """Upload a video and run deepfake detection."""
+    """Upload a video and run deepfake detection.
+
+    Limits: 500 MB max, allowed formats only.
+    """
+    # --- Validation ---
     if not file.filename:
-        raise HTTPException(status_code=400, detail="No filename provided")
+        raise HTTPException(status_code=400, detail="No file selected")
 
     suffix = Path(file.filename).suffix.lower()
     if suffix not in ALLOWED_EXT:
         raise HTTPException(
             status_code=400,
-            detail=f"Unsupported format: {suffix}. Allowed: {ALLOWED_EXT}",
+            detail=f"Unsupported format '{suffix}'. Supported: {', '.join(sorted(ALLOWED_EXT))}",
         )
 
+    # --- Save with size check ---
     job_id = uuid.uuid4().hex[:12]
     safe_name = f"{job_id}_{file.filename}"
     upload_path = UPLOAD_DIR / safe_name
 
+    total_size = 0
     try:
         with open(upload_path, "wb") as f:
-            while chunk := await file.read(1024 * 1024):
+            while chunk := await file.read(8 * 1024 * 1024):  # 8MB chunks
+                total_size += len(chunk)
+                if total_size > MAX_FILE_SIZE:
+                    f.close()
+                    upload_path.unlink(missing_ok=True)
+                    raise HTTPException(
+                        status_code=413,
+                        detail=f"File too large ({total_size / 1024 / 1024:.0f} MB). Maximum is 500 MB.",
+                    )
                 f.write(chunk)
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to save file: {e}")
+        upload_path.unlink(missing_ok=True)
+        raise HTTPException(status_code=500, detail=f"Failed to receive file: {e}")
 
+    if total_size == 0:
+        upload_path.unlink(missing_ok=True)
+        raise HTTPException(status_code=400, detail="File is empty")
+
+    # --- Detection ---
     try:
         service = get_service()
         result = service.detect_video(
@@ -50,10 +73,29 @@ async def detect_video(
             num_frames=num_frames,
             generate_report=True,
         )
+    except ValueError as e:
+        upload_path.unlink(missing_ok=True)
+        msg = str(e)
+        if "no frames" in msg.lower() or "cannot open" in msg.lower():
+            raise HTTPException(
+                status_code=400,
+                detail="Cannot read this video file. It may be corrupted or in an unsupported codec.",
+            )
+        raise HTTPException(status_code=400, detail=msg)
+    except RuntimeError as e:
+        upload_path.unlink(missing_ok=True)
+        msg = str(e)
+        if "memory" in msg.lower() or "cuda" in msg.lower() or "out of" in msg.lower():
+            raise HTTPException(
+                status_code=503,
+                detail="GPU memory exhausted. Try a smaller video or restart the application.",
+            )
+        raise HTTPException(status_code=500, detail=f"Detection error: {msg}")
     except Exception as e:
         upload_path.unlink(missing_ok=True)
         raise HTTPException(status_code=500, detail=f"Detection failed: {e}")
 
+    # Cleanup uploaded file (report is kept)
     upload_path.unlink(missing_ok=True)
 
     return DetectionResponse(

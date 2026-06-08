@@ -2,6 +2,8 @@ import { useState, useRef, type DragEvent } from "react";
 import { detectVideo } from "../api/client";
 import type { DetectionState } from "../types";
 
+const MAX_FILE_SIZE = 500 * 1024 * 1024;
+
 interface Props {
   onResult: (state: DetectionState) => void;
 }
@@ -15,7 +17,15 @@ export default function UploadPage({ onResult }: Props) {
     const allowed = [".mp4", ".avi", ".mov", ".mkv", ".webm", ".flv", ".wmv"];
     const ext = "." + file.name.split(".").pop()?.toLowerCase();
     if (!allowed.includes(ext)) {
-      onResult({ phase: "error", message: "Unsupported format: " + ext });
+      onResult({ phase: "error", message: "Unsupported format: " + ext + ". Supported: MP4, AVI, MOV, MKV, WebM, FLV, WMV." });
+      return;
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      onResult({ phase: "error", message: "File too large (" + (file.size / 1024 / 1024).toFixed(0) + " MB). Maximum is 500 MB." });
+      return;
+    }
+    if (file.size === 0) {
+      onResult({ phase: "error", message: "File is empty." });
       return;
     }
     setSelectedFile(file);
@@ -35,7 +45,10 @@ export default function UploadPage({ onResult }: Props) {
       const result = await detectVideo(selectedFile, 16);
       onResult({ phase: "done", result });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Unknown error";
+      let msg = err instanceof Error ? err.message : "An unexpected error occurred.";
+      if (msg.includes("connect to backend") || msg.includes("Failed to fetch") || msg.includes("NetworkError")) {
+        msg = "Cannot connect to the detection service. Make sure the application is running.";
+      }
       onResult({ phase: "error", message: msg });
     }
   };
@@ -83,7 +96,7 @@ export default function UploadPage({ onResult }: Props) {
               Drop a video here or click to browse
             </div>
             <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 8 }}>
-              MP4, AVI, MOV, MKV, WebM, FLV, WMV
+              MP4, AVI, MOV, MKV, WebM, FLV, WMV · Max 500 MB
             </div>
           </div>
         )}

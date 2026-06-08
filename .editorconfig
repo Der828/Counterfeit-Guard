@@ -1,0 +1,1 @@
+# BOM-free zone: all files written with Path.write_text(encoding=utf-8), NOT Set-Content -Encoding UTF8

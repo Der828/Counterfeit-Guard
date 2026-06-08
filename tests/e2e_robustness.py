@@ -1,0 +1,69 @@
+import requests, os, sys
+
+BASE = 'http://127.0.0.1:8899/api'
+test_dir = r'serving\uploads\test'
+results = []
+
+# Test 1: Empty file
+print('=== TEST 1: Empty file (0 bytes) ===')
+r = requests.post(f'{BASE}/detect', files={'file': ('empty.mp4', open(os.path.join(test_dir,'empty.mp4'),'rb'), 'video/mp4')}, data={'num_frames': '16'})
+detail = r.json().get('detail','')
+print(f'Status: {r.status_code} | {detail}')
+results.append(('Empty file -> 400', r.status_code == 400))
+
+# Test 2: Non-video format
+print('=== TEST 2: Non-video format (.txt) ===')
+r = requests.post(f'{BASE}/detect', files={'file': ('fake.txt', open(os.path.join(test_dir,'fake.txt'),'rb'), 'text/plain')}, data={'num_frames': '16'})
+detail = r.json().get('detail','')
+print(f'Status: {r.status_code} | {detail}')
+results.append(('Non-video .txt -> 400', r.status_code == 400))
+
+# Test 3: Corrupted video
+print('=== TEST 3: Corrupted video bytes ===')
+r = requests.post(f'{BASE}/detect', files={'file': ('corrupt.mp4', open(os.path.join(test_dir,'corrupt.mp4'),'rb'), 'video/mp4')}, data={'num_frames': '16'})
+detail = r.json().get('detail','')
+print(f'Status: {r.status_code} | {detail}')
+results.append(('Corrupted video -> 400', r.status_code == 400))
+
+# Test 4: Real video (normal flow)
+print('=== TEST 4: Real video (normal flow) ===')
+real_vid = r'data\raw\Celeb-DF_v2\Celeb-real\id0_0000.mp4'
+if os.path.exists(real_vid):
+    r = requests.post(f'{BASE}/detect', files={'file': ('test.mp4', open(real_vid,'rb'), 'video/mp4')}, data={'num_frames': '8'}, timeout=120)
+    j = r.json()
+    print(f'Status: {r.status_code} | is_fake: {j.get("is_fake")} | confidence: {j.get("confidence")}')
+    results.append(('Real video -> 200', r.status_code == 200))
+else:
+    print(f'Real video not found')
+    results.append(('Real video -> 200', False))
+
+# Test 5: Health check
+print('=== TEST 5: Health check ===')
+r = requests.get(f'{BASE}/health')
+print(f'Status: {r.status_code} | {r.json()}')
+results.append(('Health check', r.status_code == 200 and r.json().get('model_loaded')))
+
+# Test 6: Frontend serves
+print('=== TEST 6: Frontend serves ===')
+r = requests.get('http://127.0.0.1:5173', timeout=10)
+print(f'Status: {r.status_code}')
+results.append(('Frontend -> 200', r.status_code == 200))
+
+# Test 7: Frontend proxies API
+print('=== TEST 7: Frontend proxies API ===')
+r = requests.get('http://127.0.0.1:5173/api/health', timeout=10)
+print(f'Status: {r.status_code} | {r.json()}')
+results.append(('Frontend API proxy', r.status_code == 200))
+
+# Summary
+print()
+print('=' * 50)
+print('E2E ROBUSTNESS TEST SUMMARY')
+print('=' * 50)
+passed = 0
+for name, ok in results:
+    status = 'PASS' if ok else 'FAIL'
+    print(f'  [{status}] {name}')
+    if ok: passed += 1
+print(f'\n{passed}/{len(results)} tests passed')
+sys.exit(0 if passed == len(results) else 1)
