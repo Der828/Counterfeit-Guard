@@ -1,4 +1,4 @@
-"""
+﻿"""
 Inference service for Counterfeit Guard.
 Handles model loading, video frame extraction, and deepfake detection.
 Uses PyTorch models + Grad-CAM for report generation.
@@ -52,6 +52,7 @@ class InferenceService:
         self._temporal_model: Optional[TemporalDetector] = None
         self._report_generator: Optional[ReportGenerator] = None
         self._loaded = False
+        self._history: list = []  # stores recent DetectionResult objects
 
         self.project_root = PROJECT_ROOT
         self.checkpoints_dir = PROJECT_ROOT / "checkpoints"
@@ -187,7 +188,7 @@ class InferenceService:
 
         elapsed = (time.perf_counter() - t0) * 1000
 
-        return DetectionResult(
+        result = DetectionResult(
             job_id=job_id,
             filename=filename,
             verdict=verdict,
@@ -199,6 +200,10 @@ class InferenceService:
             report_path=report_path,
             processing_time_ms=elapsed,
         )
+        self._history.append(result)
+        if len(self._history) > 100:
+            self._history = self._history[-100:]
+        return result
 
     # ---------- frame extraction ----------
 
@@ -271,7 +276,26 @@ class InferenceService:
         return probs[:, 1].cpu().tolist()
 
 
-# ---------- singleton ----------
+    def get_history(self, limit: int = 50) -> list:
+        """Return recent detection history, newest first."""
+        results = []
+        for r in reversed(self._history):
+            results.append({
+                "job_id": r.job_id,
+                "filename": r.filename,
+                "verdict": r.verdict,
+                "confidence": r.confidence,
+                "real_prob": r.real_prob,
+                "fake_prob": r.fake_prob,
+                "num_frames": r.num_frames,
+                "report_path": r.report_path,
+                "processing_time_ms": r.processing_time_ms,
+            })
+            if len(results) >= limit:
+                break
+        return results
+
+# ---------- singleton ----------'
 
 _service: Optional[InferenceService] = None
 

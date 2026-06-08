@@ -13,7 +13,6 @@ export async function checkHealth(): Promise<HealthStatus> {
 export async function detectVideo(
   file: File,
   numFrames: number = 16,
-  onProgress?: (pct: number) => void
 ): Promise<DetectionResult> {
   const formData = new FormData();
   formData.append("file", file);
@@ -32,9 +31,13 @@ export async function detectVideo(
   return resp.json();
 }
 
+export async function getHistory(limit: number = 50): Promise<DetectionResult[]> {
+  const resp = await fetch(`${BASE}/history?limit=${limit}`);
+  if (!resp.ok) throw new Error(`History failed: ${resp.status}`);
+  return resp.json();
+}
+
 export function getReportUrl(reportPath: string): string {
-  // report_path is absolute like D:\...\serving\reports\report_xxx.html
-  // Extract filename and use the reports proxy
   const parts = reportPath.replace(/\\/g, "/").split("/");
   const filename = parts[parts.length - 1];
   return `/api/report/${filename}`;

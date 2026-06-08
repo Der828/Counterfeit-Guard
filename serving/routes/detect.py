@@ -1,4 +1,4 @@
-"""Detection endpoint: upload video, run inference, return results."""
+﻿"""Detection endpoint: upload video, run inference, return results."""
 import uuid
 from pathlib import Path
 
@@ -68,6 +68,13 @@ async def detect_video(
         report_path=result.report_path,
         processing_time_ms=result.processing_time_ms,
     )
+
+
+@router.get("/history")
+async def get_history(limit: int = 50):
+    """Get recent detection history, newest first."""
+    service = get_service()
+    return service.get_history(limit=limit)
 
 
 @router.get("/health", response_model=HealthResponse)
