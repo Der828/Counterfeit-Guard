@@ -155,7 +155,7 @@ def run_inference(args):
     print('Loading models...')
 
     # Frame-level model
-    frame_model = DeepfakeDetector(pretrained=False, num_classes=2)
+    frame_model = DeepfakeDetector(pretrained=False, num_classes=2, backbone_name='mobilenet_v2')
     ckpt = torch.load(
         str(PROJECT_ROOT / 'checkpoints/best.pt'),
         map_location=device, weights_only=True
@@ -167,7 +167,7 @@ def run_inference(args):
     temporal_model = None
     if not args.no_temporal:
         temporal_model = TemporalDetector(
-            backbone=DeepfakeDetector(pretrained=False, num_classes=2),
+            backbone=DeepfakeDetector(pretrained=False, num_classes=2, backbone_name='mobilenet_v2'),
             feature_dim=576, hidden_dim=128, freeze_backbone=True,
         ).to(device)
         t_ckpt = torch.load(

@@ -2,7 +2,8 @@
 import uuid
 from pathlib import Path
 
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Request
+from fastapi import APIRouter, UploadFile, File, Form, Request
+from starlette.exceptions import HTTPException
 
 from serving.inference import get_service
 from serving.schemas import DetectionResponse, HealthResponse

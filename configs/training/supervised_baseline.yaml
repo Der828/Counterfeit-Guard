@@ -1,44 +1,50 @@
-﻿# 有监督基线训练配置
-# 适配 RTX 4060 Laptop 8GB VRAM
+# ???? ? ????????
+# MobileNetV2 + ???? (Step 5A.3 best AUC=0.6999)
+# ?? RTX 4060 Laptop 8GB VRAM
 
 model:
-  backbone: "mobilenet_v3_small"
-  pretrained: true              # ImageNet 预训练
+  backbone: mobilenet_v2
+  pretrained: true              # ImageNet ???
   num_classes: 2                # real / fake
   dropout: 0.3
   input_channels: 3
   input_size: [224, 224]
+  use_mixstyle: false           # ?? - ??????? 0.05 AUC
+  use_arcface: false            # ?? - ??????? 0.10 AUC
 
 training:
   epochs: 30
-  batch_size: 16                # 8GB VRAM 安全值
-  accumulate_grad_batches: 2    # 等效 batch=32
-  precision: "16-mixed"         # FP16 混合精度
+  batch_size: 16                # 8GB VRAM ???
+  accumulate_grad_batches: 2    # ?? batch=32
+  precision: 16-mixed           # FP16 ????
 
   optimizer:
-    name: "adamw"
+    name: adamw
     lr: 1.0e-4
     weight_decay: 1.0e-4
     betas: [0.9, 0.999]
 
   scheduler:
-    name: "cosine"
+    name: cosine
     T_max: 30
     eta_min: 1.0e-6
 
   loss:
-    name: "cross_entropy"
-    label_smoothing: 0.1        # 标签平滑，防止过拟合
+    name: cross_entropy
+    label_smoothing: 0.1        # ??????????
 
-  gradient_clip_val: 1.0        # FP16 梯度裁剪
+  augmentation:
+    compression: true           # JPEG/?????? (??????????? +0.02 AUC)
+
+  gradient_clip_val: 1.0        # FP16 ????
 
   early_stopping:
     patience: 8
-    monitor: "val_auc"
-    mode: "max"
+    monitor: val_auc
+    mode: max
 
   checkpoint:
-    monitor: "val_auc"
-    mode: "max"
+    monitor: val_auc
+    mode: max
     save_top_k: 3
     save_last: true

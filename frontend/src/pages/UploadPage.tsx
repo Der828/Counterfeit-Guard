@@ -17,15 +17,15 @@ export default function UploadPage({ onResult }: Props) {
     const allowed = [".mp4", ".avi", ".mov", ".mkv", ".webm", ".flv", ".wmv"];
     const ext = "." + file.name.split(".").pop()?.toLowerCase();
     if (!allowed.includes(ext)) {
-      onResult({ phase: "error", message: "Unsupported format: " + ext + ". Supported: MP4, AVI, MOV, MKV, WebM, FLV, WMV." });
+      onResult({ phase: "error", message: "不支持的格式：" + ext + "。支持 MP4、AVI、MOV、MKV、WebM、FLV、WMV。" });
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
-      onResult({ phase: "error", message: "File too large (" + (file.size / 1024 / 1024).toFixed(0) + " MB). Maximum is 500 MB." });
+      onResult({ phase: "error", message: "文件过大（" + (file.size / 1024 / 1024).toFixed(0) + " MB），最大支持 500 MB。" });
       return;
     }
     if (file.size === 0) {
-      onResult({ phase: "error", message: "File is empty." });
+      onResult({ phase: "error", message: "文件为空。" });
       return;
     }
     setSelectedFile(file);
@@ -45,9 +45,9 @@ export default function UploadPage({ onResult }: Props) {
       const result = await detectVideo(selectedFile, 16);
       onResult({ phase: "done", result });
     } catch (err: unknown) {
-      let msg = err instanceof Error ? err.message : "An unexpected error occurred.";
+      let msg = err instanceof Error ? err.message : "发生未知错误。";
       if (msg.includes("connect to backend") || msg.includes("Failed to fetch") || msg.includes("NetworkError")) {
-        msg = "Cannot connect to the detection service. Make sure the application is running.";
+        msg = "无法连接到检测服务，请确认后端已启动。";
       }
       onResult({ phase: "error", message: msg });
     }
@@ -56,10 +56,10 @@ export default function UploadPage({ onResult }: Props) {
   return (
     <div style={{ maxWidth: 560, margin: "0 auto", padding: "40px 20px" }}>
       <h1 style={{ fontSize: 28, fontWeight: 700, marginBottom: 8, color: "#1a1a2e" }}>
-        Counterfeit Guard
+        鉴伪卫士
       </h1>
       <p style={{ color: "#64748b", marginBottom: 32, fontSize: 15 }}>
-        Deepfake detection
+        深度伪造检测
       </p>
 
       <div
@@ -86,17 +86,17 @@ export default function UploadPage({ onResult }: Props) {
               {(selectedFile.size / (1024 * 1024)).toFixed(1)} MB
             </div>
             <div style={{ fontSize: 12, color: "#3b82f6", marginTop: 4 }}>
-              Click again to change file
+              再次点击更换文件
             </div>
           </div>
         ) : (
           <div>
             <div style={{ fontSize: 40, marginBottom: 12 }}>🎬</div>
             <div style={{ fontSize: 15, color: "#475569", fontWeight: 500 }}>
-              Drop a video here or click to browse
+              拖拽视频到此处，或点击浏览
             </div>
             <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 8 }}>
-              MP4, AVI, MOV, MKV, WebM, FLV, WMV · Max 500 MB
+              支持 MP4、AVI、MOV、MKV、WebM、FLV、WMV · 最大 500 MB
             </div>
           </div>
         )}
@@ -110,7 +110,7 @@ export default function UploadPage({ onResult }: Props) {
         color: selectedFile ? "#fff" : "#94a3b8",
         transition: "background 0.2s",
       }}>
-        Analyze Video
+        开始检测
       </button>
     </div>
   );

@@ -65,3 +65,22 @@ coverage.xml
 serving/reports/
 serving/uploads/
 
+
+# Launcher artifacts
+Launcher.exe
+launcher.c.bak
+Launcher.exe.bak
+
+# Temp / debug
+exe_stderr.txt
+exe_stdout.txt
+_write_splash.py
+.backup/
+
+# Staging / portable build (released separately)
+.staging/
+.staging.zip
+
+# Local-only build artifacts
+CounterfeitGuard.spec
+data/splits/

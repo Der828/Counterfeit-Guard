@@ -1,8 +1,9 @@
 """Report serving endpoint: serve generated HTML reports."""
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import APIRouter
+from starlette.exceptions import HTTPException
+from starlette.responses import FileResponse
 
 router = APIRouter(prefix="/api", tags=["report"])
 

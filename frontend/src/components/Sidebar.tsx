@@ -7,8 +7,8 @@ interface Props {
 }
 
 const navItems: { view: View; label: string; icon: string }[] = [
-  { view: "upload", label: "New Analysis", icon: "+" },
-  { view: "history", label: "History", icon: "☰" },
+  { view: "upload", label: "新建检测", icon: "+" },
+  { view: "history", label: "历史记录", icon: "☰" },
 ];
 
 export default function Sidebar({ currentView, onChange, historyCount }: Props) {
@@ -21,10 +21,10 @@ export default function Sidebar({ currentView, onChange, historyCount }: Props) 
       {/* Logo */}
       <div style={{ padding: "20px 20px 28px" }}>
         <div style={{ fontSize: 16, fontWeight: 700, color: "#fff", letterSpacing: -0.3 }}>
-          Counterfeit
+          鉴伪
         </div>
         <div style={{ fontSize: 16, fontWeight: 700, color: "#3b82f6", letterSpacing: -0.3 }}>
-          Guard
+          卫士
         </div>
       </div>
 
@@ -71,7 +71,7 @@ export default function Sidebar({ currentView, onChange, historyCount }: Props) 
       {/* Footer */}
       <div style={{ marginTop: "auto", padding: "16px 20px" }}>
         <div style={{ fontSize: 10, color: "#475569" }}>
-          v1.0.0 · Counterfeit Guard
+          v1.0.0 · 鉴伪卫士
         </div>
       </div>
     </div>

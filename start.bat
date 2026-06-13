@@ -7,11 +7,12 @@ echo ========================================
 echo.
 echo Starting Counterfeit Guard...
 echo Backend + Frontend on http://127.0.0.1:8899
+echo.
 
-cd /d \"%~dp0\"
-start \"CG\" /MIN cmd /c \"cd /d %~dp0 && python -m uvicorn serving.app:app --host 127.0.0.1 --port 8899 --no-server-header\"
+cd /d "%~dp0"
+start "CG" /MIN cmd /c "cd /d %~dp0 && python -m uvicorn serving.app:app --host 127.0.0.1 --port 8899 --no-server-header"
 
-echo Waiting for server to start (models loading)...
+echo Waiting for server to start (loading models)...
 timeout /t 10 /nobreak >nul
 
 echo Opening browser...

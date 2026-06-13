@@ -7,16 +7,15 @@ Endpoints:
   POST /api/detect     — upload video + run detection
   GET  /api/report/{fn} — serve HTML report
   GET  /api/health      — health check
+  GET  /api/startup-status — model loading progress (for splash page)
 
 Usage:
   python -m uvicorn serving.app:app --host 127.0.0.1 --port 8899
 """
 import sys
 from pathlib import Path
-
-# Ensure project root on path
-# PyInstaller onedir: _MEIPASS = _internal/, project root = parent dir
 import os as _ospath
+
 if getattr(sys, "frozen", False):
     _mp = Path(sys._MEIPASS)
     PROJECT_ROOT = _mp
@@ -25,25 +24,37 @@ else:
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
+from starlette.middleware.cors import CORSMiddleware
+from starlette.staticfiles import StaticFiles
 
-from serving.inference import get_service
 from serving.routes.detect import router as detect_router
 from serving.routes.report import router as report_router
+
+_model_ready = False
 
 
 # ---------- lifespan ----------
 
+async def _load_model_background():
+    """Load model in background thread so HTTP server starts immediately."""
+    global _model_ready
+    from serving.inference import get_service  # lazy import — torch not loaded yet
+    await asyncio.sleep(0.3)
+    loop = asyncio.get_event_loop()
+    await loop.run_in_executor(None, get_service)
+    _model_ready = True
+    print("[App] Model loaded. Ready for requests.")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Startup: preload models. Shutdown: release resources."""
     print("[App] Starting Counterfeit Guard API...")
-    get_service()  # triggers model loading
-    print("[App] Ready for requests.")
+    asyncio.create_task(_load_model_background())
+    print("[App] HTTP server ready, model loading in background.")
     yield
     print("[App] Shutting down.")
 
@@ -60,22 +71,21 @@ app = FastAPI(
 )
 
 
-# Security: block path traversal in raw URLs (before Starlette normalizes "..")
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 
+
 class PathTraversalMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
-        # Check raw path (before normalization) for traversal attempts
         raw = request.scope.get("path", "")
         if ".." in raw:
             return JSONResponse(status_code=403, content={"detail": "Access denied"})
         response = await call_next(request)
         return response
 
+
 app.add_middleware(PathTraversalMiddleware)
 
-# CORS — allow local frontend dev servers
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -84,28 +94,22 @@ app.add_middleware(
         "http://127.0.0.1:3000",
         "http://127.0.0.1:5173",
         "tauri://localhost",
-        "file://",
+        "null",
     ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Routes
 app.include_router(detect_router)
 app.include_router(report_router)
 
-# Static reports directory (alternative access via /reports/...)
 reports_dir = PROJECT_ROOT / "serving" / "reports"
 reports_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/reports", StaticFiles(directory=str(reports_dir)), name="reports")
 
 
-# ---------- entry point ----------
-
-
-
-# ---------- production mode: serve frontend ----------
+# ---------- serve frontend ----------
 
 FRONTEND_DIST = PROJECT_ROOT / "frontend" / "dist"
 if FRONTEND_DIST.exists():
@@ -113,7 +117,7 @@ if FRONTEND_DIST.exists():
     if assets_dir.exists():
         app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
 
-    from fastapi.responses import FileResponse
+    from starlette.responses import FileResponse
 
     @app.get("/favicon.svg", include_in_schema=False)
     async def favicon():
@@ -123,16 +127,25 @@ if FRONTEND_DIST.exists():
     async def icons():
         return FileResponse(FRONTEND_DIST / "icons.svg")
 
+    @app.get("/api/startup-status", include_in_schema=False)
+    async def startup_status():
+        return {"ready": _model_ready, "status": "ready" if _model_ready else "starting"}
+
+    @app.get("/splash.html", include_in_schema=False)
+    async def splash():
+        return FileResponse(FRONTEND_DIST / "splash.html")
+
     @app.get("/{full_path:path}", include_in_schema=False)
     async def spa_fallback(full_path: str):
         if full_path.startswith("api/") or full_path.startswith("reports/") or ".." in full_path:
-            from fastapi import HTTPException
+            from starlette.exceptions import HTTPException
             raise HTTPException(status_code=404, detail="Not found")
         return FileResponse(FRONTEND_DIST / "index.html")
 
     @app.get("/", include_in_schema=False)
     async def root():
         return FileResponse(FRONTEND_DIST / "index.html")
+
 
 if __name__ == "__main__":
     import uvicorn

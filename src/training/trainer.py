@@ -5,6 +5,7 @@
 - FP16 混合精度 (torch.amp)
 - 梯度累积
 - 梯度裁剪
+- ArcFace 双模式: 训练用 ArcFaceLoss(cosine), 验证用 CE(scaled logits)
 """
 import os
 import time
@@ -19,6 +20,10 @@ from torch.utils.tensorboard import SummaryWriter
 
 class Trainer:
     """轻量级训练器。
+
+    支持 ArcFace 双模式:
+      - 训练: model 返回 cosine → criterion (ArcFaceLoss) 内部处理 scale+m
+      - 验证: model 返回 s*cosine → val_criterion (CE) 直接计算, softmax 可用
 
     Args:
         model: PyTorch 模型
@@ -64,14 +69,22 @@ class Trainer:
         optimizer: torch.optim.Optimizer,
         scheduler: Optional[torch.optim.lr_scheduler.LRScheduler] = None,
         criterion: Optional[nn.Module] = None,
+        val_criterion: Optional[nn.Module] = None,
     ) -> Dict[str, float]:
         """运行完整训练流程。
+
+        Args:
+            criterion: 训练损失 (ArcFaceLoss 需接收 cosine logits)
+            val_criterion: 验证损失 (默认 CE, 接收模型推理输出的 scaled logits)
 
         Returns:
             最佳验证指标字典
         """
         if criterion is None:
             criterion = nn.CrossEntropyLoss()
+        if val_criterion is None:
+            # ArcFace 模式下验证用 CE: 模型 eval 时已输出 s*cosine
+            val_criterion = nn.CrossEntropyLoss()
 
         patience = self.config.get("early_stopping", {}).get("patience", 8)
 
@@ -79,8 +92,12 @@ class Trainer:
             self.current_epoch = epoch
             epoch_start = time.time()
 
-            train_loss, train_acc = self._train_epoch(train_loader, optimizer, criterion)
-            val_loss, val_acc, val_auc = self._validate(val_loader, criterion)
+            train_loss, train_acc = self._train_epoch(
+                train_loader, optimizer, criterion
+            )
+            val_loss, val_acc, val_auc = self._validate(
+                val_loader, val_criterion
+            )
 
             if scheduler:
                 scheduler.step()
@@ -121,6 +138,10 @@ class Trainer:
         return {"val_loss": val_loss, "val_acc": val_acc, "val_auc": val_auc}
 
     def _train_epoch(self, loader, optimizer, criterion):
+        """训练一个 epoch。
+
+        ArcFace 兼容: model.train() → forward 返回 cosine → ArcFaceLoss 处理。
+        """
         self.model.train()
         total_loss = 0.0
         correct = 0
@@ -166,6 +187,11 @@ class Trainer:
 
     @torch.no_grad()
     def _validate(self, loader, criterion):
+        """验证。
+
+        ArcFace 兼容: model.eval() → forward 返回 s*cosine → CE loss + softmax 正确。
+        使用独立 val_criterion (默认 CE) 避免 ArcFaceLoss 双重 scale。
+        """
         self.model.eval()
         total_loss = 0.0
         correct = 0

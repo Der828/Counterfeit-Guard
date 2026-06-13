@@ -25,7 +25,7 @@ export default function ReportViewer({ result, onBack }: Props) {
       >
         <div>
           <span style={{ fontSize: 14, fontWeight: 600, color: "#1e293b" }}>
-            Detection Report
+            检测报告
           </span>
           <span style={{ fontSize: 12, color: "#94a3b8", marginLeft: 12 }}>
             {result.filename}
@@ -44,7 +44,7 @@ export default function ReportViewer({ result, onBack }: Props) {
             color: "#475569",
           }}
         >
-          ← Back to Results
+          ← 返回结果
         </button>
       </div>
 
@@ -56,7 +56,7 @@ export default function ReportViewer({ result, onBack }: Props) {
           border: "none",
           width: "100%",
         }}
-        title="Detection Report"
+        title="检测报告"
       />
     </div>
   );

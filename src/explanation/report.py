@@ -77,29 +77,32 @@ class ReportGenerator:
         image: np.ndarray,
         source_label: str = 'Unknown',
         save: bool = True,
+        pred_label: str = None,
+        confidence: float = None,
+        real_prob: float = None,
+        fake_prob: float = None,
     ) -> str:
         '''Generate a report for a single image/frame.
 
-        Args:
-            image: (H, W, 3) uint8 BGR image
-            source_label: label for header (e.g. filename)
-            save: save HTML to output_dir
-
-        Returns:
-            Path to saved HTML file
+        If pred_label is provided, uses it instead of running single-frame inference.
+        This ensures the report verdict matches the multi-frame aggregated result.
         '''
         self.frame_model.eval()
         tensor = prepare_input(image).to(self.device)
 
-        # Inference
-        with torch.no_grad():
-            with torch.amp.autocast('cuda'):
-                logits = self.frame_model(tensor)
-            probs = torch.softmax(logits, dim=1).cpu().numpy()[0]
-
-        pred_class = int(probs.argmax())
-        pred_label = 'FAKE' if pred_class == 1 else 'REAL'
-        confidence = float(probs[pred_class])
+        # Use provided results or run single-frame inference
+        if pred_label is None:
+            with torch.no_grad():
+                with torch.amp.autocast('cuda'):
+                    logits = self.frame_model(tensor)
+                probs = torch.softmax(logits, dim=1).cpu().numpy()[0]
+            pred_class = int(probs.argmax())
+            pred_label = 'FAKE' if pred_class == 1 else 'REAL'
+            confidence = float(probs[pred_class])
+            real_prob = float(probs[0])
+            fake_prob = float(probs[1])
+        else:
+            pred_class = 1 if pred_label == 'FAKE' else 0
 
         # Grad-CAM for the predicted class
         heatmap_overlay = self.gradcam.generate_overlay(
@@ -117,8 +120,8 @@ class ReportGenerator:
             source_label=source_label,
             pred_label=pred_label,
             confidence=confidence,
-            real_prob=float(probs[0]),
-            fake_prob=float(probs[1]),
+            real_prob=real_prob,
+            fake_prob=fake_prob,
             heatmap_overlay=heatmap_overlay,
             opposite_overlay=opposite_overlay,
             original_image=image,
@@ -226,17 +229,18 @@ class ReportGenerator:
         self, source_label, pred_label, confidence,
         real_prob, fake_prob, heatmap_overlay, opposite_overlay, original_image,
     ) -> str:
+        pred_label_cn = '伪造' if pred_label == 'FAKE' else '真实'
         color = '#e74c3c' if pred_label == 'FAKE' else '#2ecc71'
         heatmap_b64 = self._image_to_base64(heatmap_overlay)
         opposite_b64 = self._image_to_base64(opposite_overlay)
         original_b64 = self._image_to_base64(original_image)
 
         return f'''<!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deepfake Detection Report — {source_label}</title>
+<title>鉴伪检测报告 — {source_label}</title>
 <style>
   * {{ margin: 0; padding: 0; box-sizing: border-box; }}
   body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -263,30 +267,30 @@ class ReportGenerator:
 <div class="container">
 
   <div class="header">
-    <div class="verdict">{pred_label}</div>
-    <div class="confidence">Confidence: {confidence:.1%}  |  Source: {source_label}</div>
+    <div class="verdict">{pred_label_cn}</div>
+    <div class="confidence">置信度：{confidence:.1%}  |  文件：{source_label}</div>
     <div class="bar-container">
-      <div class="bar-label"><span>Real</span><span>{real_prob:.1%}</span></div>
+      <div class="bar-label"><span>真实</span><span>{real_prob:.1%}</span></div>
       <div class="bar-track"><div class="bar-fill" style="width:{real_prob*100}%;background:#2ecc71;"></div></div>
     </div>
     <div class="bar-container">
-      <div class="bar-label"><span>Fake</span><span>{fake_prob:.1%}</span></div>
+      <div class="bar-label"><span>伪造</span><span>{fake_prob:.1%}</span></div>
       <div class="bar-track"><div class="bar-fill" style="width:{fake_prob*100}%;background:#e74c3c;"></div></div>
     </div>
   </div>
 
   <div class="section">
-    <h2>Grad-CAM Heatmaps</h2>
+    <h2>Grad-CAM 热力图</h2>
     <div class="images">
-      <div><p style="font-size:12px;color:#7f8c8d;margin-bottom:8px;">Predicted class ({pred_label})</p>
+      <div><p style="font-size:12px;color:#7f8c8d;margin-bottom:8px;">判定类别（{pred_label_cn}）</p>
         <img src="data:image/jpeg;base64,{heatmap_b64}" alt="Grad-CAM {pred_label}"></div>
-      <div><p style="font-size:12px;color:#7f8c8d;margin-bottom:8px;">Opposite class</p>
+      <div><p style="font-size:12px;color:#7f8c8d;margin-bottom:8px;">相反类别</p>
         <img src="data:image/jpeg;base64,{opposite_b64}" alt="Grad-CAM opposite"></div>
     </div>
   </div>
 
   <div class="meta">
-    Generated by Counterfeit Guard  ·  {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+    由鉴伪卫士生成  ·  {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
   </div>
 
 </div>
@@ -298,6 +302,7 @@ class ReportGenerator:
         video_fake_prob, frame_fake_probs, heatmap_overlay,
         mid_frame, consistency, curve_b64,
     ) -> str:
+        pred_label_cn = '伪造' if pred_label == 'FAKE' else '真实'
         color = '#e74c3c' if pred_label == 'FAKE' else '#2ecc71'
         heatmap_b64 = self._image_to_base64(heatmap_overlay)
         mid_b64 = self._image_to_base64(mid_frame)
@@ -305,16 +310,16 @@ class ReportGenerator:
         # Consistency metrics table
         metrics_rows = ''
         metric_items = [
-            ('Variance', '%.6f' % consistency['variance'],
-             'Lower = more consistent'),
-            ('Max Jump', '%.4f' % consistency['max_jump'],
-             'Max frame-to-frame change'),
-            ('Trend', '%+.4f' % consistency['trend'],
-             'Positive = rising fake confidence'),
-            ('Prediction Flips', '%d' % consistency['prediction_flips'],
-             'Class changes across frames'),
-            ('Consistency Score', '%.4f' % consistency['consistency_score'],
-             '1.0 = perfectly consistent'),
+            ('方差', '%.6f' % consistency['variance'],
+             '越低越一致'),
+            ('最大跳变', '%.4f' % consistency['max_jump'],
+             '帧间最大变化'),
+            ('趋势', '%+.4f' % consistency['trend'],
+             '正值 = 伪造置信度上升'),
+            ('判定翻转', '%d' % consistency['prediction_flips'],
+             '跨帧类别变化次数'),
+            ('一致性分数', '%.4f' % consistency['consistency_score'],
+             '1.0 = 完全一致'),
         ]
         for name, value, hint in metric_items:
             metrics_rows += f'''
@@ -325,11 +330,11 @@ class ReportGenerator:
             </tr>'''
 
         return f'''<!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deepfake Detection Report — {source_label}</title>
+<title>鉴伪检测报告 — {source_label}</title>
 <style>
   * {{ margin: 0; padding: 0; box-sizing: border-box; }}
   body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -356,40 +361,40 @@ class ReportGenerator:
 <div class="container">
 
   <div class="header">
-    <div class="verdict">{pred_label}</div>
-    <div class="confidence">Video Confidence: {confidence:.1%}  |  Source: {source_label}</div>
+    <div class="verdict">{pred_label_cn}</div>
+    <div class="confidence">视频置信度：{confidence:.1%}  |  文件：{source_label}</div>
     <div style="margin-top:12px;font-size:14px;color:#7f8c8d;">
-      {len(frame_fake_probs)} frames analyzed  ·  Mean fake probability: {video_fake_prob:.4f}
+      分析 {len(frame_fake_probs)} 帧  ·  平均伪造概率：{video_fake_prob:.4f}
     </div>
   </div>
 
   <div class="section">
-    <h2>Frame-by-Frame Confidence Curve</h2>
+    <h2>逐帧置信度曲线</h2>
     <div class="chart-container">
       <img src="data:image/png;base64,{curve_b64}" alt="Confidence curve">
     </div>
   </div>
 
   <div class="section">
-    <h2>Grad-CAM Heatmap (middle frame)</h2>
+    <h2>Grad-CAM 热力图（中间帧）</h2>
     <div class="images">
-      <div><p style="font-size:12px;color:#7f8c8d;margin-bottom:8px;">Original frame</p>
+      <div><p style="font-size:12px;color:#7f8c8d;margin-bottom:8px;">原始帧</p>
         <img src="data:image/jpeg;base64,{mid_b64}" alt="Middle frame"></div>
-      <div><p style="font-size:12px;color:#7f8c8d;margin-bottom:8px;">Grad-CAM overlay (fake class)</p>
+      <div><p style="font-size:12px;color:#7f8c8d;margin-bottom:8px;">Grad-CAM 叠加（伪造类）</p>
         <img src="data:image/jpeg;base64,{heatmap_b64}" alt="Grad-CAM"></div>
     </div>
   </div>
 
   <div class="section">
-    <h2>Temporal Consistency Metrics</h2>
+    <h2>时序一致性指标</h2>
     <table>
-      <thead><tr><th>Metric</th><th>Value</th><th>Interpretation</th></tr></thead>
+      <thead><tr><th>指标</th><th>数值</th><th>说明</th></tr></thead>
       <tbody>{metrics_rows}</tbody>
     </table>
   </div>
 
   <div class="meta">
-    Generated by Counterfeit Guard  ·  {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+    由鉴伪卫士生成  ·  {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
   </div>
 
 </div>
@@ -419,11 +424,11 @@ class ReportGenerator:
         ax1.plot(frames, confidences, 'b-o', linewidth=2, markersize=8)
         ax1.axhline(y=0.5, color='r', linestyle='--', alpha=0.5, label='Decision')
         ax1.fill_between(frames, 0, confidences, alpha=0.15, color='blue')
-        ax1.set_xlabel('Frame')
-        ax1.set_ylabel('Fake Probability')
-        ax1.set_title('Frame-by-Frame Confidence')
+        ax1.set_xlabel('帧')
+        ax1.set_ylabel('伪造概率')
+        ax1.set_title('逐帧置信度')
         ax1.set_ylim(0, 1)
-        ax1.legend(fontsize=9)
+        ax1.legend(['判定阈值'], fontsize=9, labels=['判定阈值'])
         ax1.grid(True, alpha=0.3)
 
         # Highlight regions
@@ -432,7 +437,7 @@ class ReportGenerator:
             ax1.axvspan(i - 0.4, i + 0.4, alpha=0.08, color=color)
 
         # Metrics bar chart
-        metric_names = ['Variance', 'Max Jump', '|Trend|', 'Consistency']
+        metric_names = ['方差', '最大跳变', '|趋势|', '一致性']
         metric_values = [
             consistency['variance'],
             consistency['max_jump'],
@@ -441,7 +446,7 @@ class ReportGenerator:
         ]
         colors = ['#e74c3c' if v > 0.5 else '#2ecc71' for v in metric_values]
         bars = ax2.bar(metric_names, metric_values, color=colors, alpha=0.7)
-        ax2.set_title('Consistency Metrics')
+        ax2.set_title('一致性指标')
         ax2.set_ylim(0, max(1.0, max(metric_values) * 1.2))
         ax2.grid(True, alpha=0.3, axis='y')
 
